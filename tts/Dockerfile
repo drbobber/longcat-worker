@@ -14,7 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg libsndfi
     && rm -rf /var/lib/apt/lists/*
 
 RUN pip install torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cu124
-RUN pip install chatterbox-tts==0.1.7 runpod==2.4.1
+RUN pip install chatterbox-tts==0.1.7
+# Separate step: runpod needs tomlkit>=0.15, gradio (a chatterbox dependency this worker never
+# imports) wants <0.14. pip then only warns about gradio.
+RUN pip install runpod==2.4.1 && python -c "import runpod, chatterbox, torch; print('imports ok', torch.__version__)"
 RUN python -c "import torch; v = torch.__version__; print('torch', v); assert v == '2.6.0+cu124', v"
 
 # Download both models at build time (loaded on CPU only to fetch the files).
