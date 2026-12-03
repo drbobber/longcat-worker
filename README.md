@@ -47,9 +47,29 @@ Videos over 7 MB are written to `<volume>/out/` instead and the path is returned
 ## Endpoint settings
 
 Queue endpoint, GPU pool `ADA_24` (RTX 4090, 1.34 USD/h on 2026-12-03), data center EU-RO-1,
-CUDA 13.2, `workersMin` 0, `workersMax` 1, idle timeout 5 s, execution timeout 20 min,
+CUDA 13.2, `workersMin` 0, `workersMax` 1, idle timeout 5 s, execution timeout 20 min (endpoint `longcat-avatar`, `o21d6u8arctfm5`, image `v0.1.1`),
 container disk 20 GB. Billing runs per second while a worker is up, including the model load
 of a cold start.
+
+## Second worker: Chatterbox TTS (`tts/`)
+
+`tts/Dockerfile` and `tts/handler.py`: chatterbox-tts 0.1.7 (standard and Turbo) on torch 2.6.0+cu124,
+Python 3.11, weights baked in (MIT, Resemble AI), no volume needed. One line of text per job, the
+reference voice travels in the job (`ref_b64`), the result is a 24 kHz WAV. Build:
+`gh workflow run build-image -f worker=tts -f tag=v0.1.0` gives `ghcr.io/drbobber/longcat-worker:tts-v0.1.0`.
+Endpoint `chatterbox-tts` (`an5uodnpz3zzyu`): pool `AMPERE_16` (0.58 USD/h), min CUDA 12.4, any data
+center, workers min 0 / max 1, idle 5 s. `runpod` is installed after `chatterbox-tts` on purpose (tomlkit
+conflict with gradio, which the worker never imports).
+
+## How agents use both workers
+
+Through `~/repos/agent-kit/bin/rp-jobs` (aliases `longcat` and `tts`), a whole list of jobs in one RunPod
+batch. Rules and manifest format: `~/repos/agent-kit/skills/serverless-media/SKILL.md`. Voice reference
+files: `~/repos/agent-kit/voices/`. `client/run_clip.py` is the single-job test client from run 19.
+
+Measured: `~/repos/runpod-comfy/tests/run-19-longcat-serverless/RESULTS.md` (one clip),
+`run-20-longcat-bulk/RESULTS.md` (batch of three), `~/repos/workbench/2026-12-03-tts-serverless/README.md`
+(five lines).
 
 ## Checked without a GPU
 
