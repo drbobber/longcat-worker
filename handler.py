@@ -246,7 +246,7 @@ def handler(job):
             return {"error": "run succeeded but wrote no file", "outputs": hist[pid].get("outputs")}
         path = files[-1]
         size = os.path.getsize(path)
-        out = {"filename": os.path.basename(path), "bytes": size, "comfy_seconds": comfy_seconds,
+        out = {"name": name, "filename": os.path.basename(path), "bytes": size, "comfy_seconds": comfy_seconds,
                "worker_cold": cold, "width": width, "height": height, "seed": seed,
                "versions": versions(),
                "log_flags": {k: log_flags[k] - flags_before.get(k, 0) for k in FLAG_PATTERNS}}
@@ -258,6 +258,7 @@ def handler(job):
         if size <= INLINE_LIMIT:
             with open(path, "rb") as f:
                 out["video_b64"] = base64.b64encode(f.read()).decode()
+            out["video_ext"] = os.path.splitext(path)[1].lstrip(".") or "mp4"
         out["job_seconds"] = round(time.time() - t0, 1)
         return out
     except Exception as e:  # the job fails with a readable reason instead of a worker crash
